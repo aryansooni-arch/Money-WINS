@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Finance Tracker</title>
+<meta name="claude:search" content="Personal net worth and cash tracker: assets such as deposits and savings, liabilities such as loans, EMIs and credit card dues, a daily net worth trend, monthly income and expense entries, and a debt-free timeline.">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--t:#1d1d1f;--m:#86868b;--l:#e5e5ea;--b:#0071e3;--g:#248a3d;--r:#d70015;--seg:#e8e8ed}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--t:#f5f5f7;--m:#98989d;--l:#38383a;--b:#0a84ff;--g:#30d158;--r:#ff453a;--seg:#2c2c2e}}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--t:#f5f5f7;--m:#98989d;--l:#38383a;--b:#0a84ff;--g:#30d158;--r:#ff453a;--seg:#2c2c2e}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;background:var(--bg);color:var(--t);-webkit-font-smoothing:antialiased;transition:background-color 300ms cubic-bezier(0.23,1,0.32,1),color 300ms cubic-bezier(0.23,1,0.32,1)}
+.wrap{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 18px 48px}
+h1{font-size:34px;font-weight:700;letter-spacing:-.024em;margin:6px 0 14px}
+.seg{display:flex;position:relative;background:var(--seg);border-radius:10px;padding:2px;margin-bottom:18px}
+.seg button{flex:1;position:relative;z-index:1;border:0;background:none;padding:7px 4px;border-radius:8px;color:var(--t);font:inherit;font-weight:500;cursor:pointer;transition:color 200ms ease}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.card{background:var(--card);border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.03);animation:rise 360ms cubic-bezier(0.23,1,0.32,1) both;animation-delay:calc(var(--d,0) * 45ms)}
+.lbl{font-size:13px;color:var(--m);font-weight:500}
+.hero{font-size:56px;font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums;line-height:1.05;margin-top:4px}
+.stat{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pos{color:var(--g)}.neg{color:var(--r)}.muted{color:var(--m)}.sub{font-size:13px;color:var(--m);margin-top:6px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--l);gap:10px}
+.row:last-child{border-bottom:0}
+input,select{font:inherit;color:var(--t);background:var(--bg);border:0;border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:14px;align-items:center}
+.btn{background:var(--b);color:#fff;border:0;border-radius:980px;padding:10px 20px;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap;transition:transform 120ms cubic-bezier(0.23,1,0.32,1)}
+.btn:active{transform:scale(0.97)}
+.x{background:none;border:0;color:var(--r);font-size:16px;cursor:pointer;padding:4px}
+.tag{font-size:12px;color:var(--m);background:var(--bg);border-radius:6px;padding:1px 7px;margin-left:6px}
+.num{width:130px;text-align:right;font-variant-numeric:tabular-nums}
+.debt-big{font-size:34px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
+svg{width:100%;height:140px;display:block;margin-top:12px;animation:fade 300ms cubic-bezier(0.23,1,0.32,1) both}
+#tabs::before{content:"";position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px) / 3);border-radius:8px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.14);transform:translateX(calc(var(--i,0) * 100%));transition:transform 280ms cubic-bezier(0.77,0,0.175,1)}
+#tabs button.on{background:none;box-shadow:none}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion: reduce){.card,svg{animation:fade 200ms ease-out both}#tabs::before,body{transition:none}}
+@media (prefers-contrast: more){.card{box-shadow:none;border:1px solid var(--m)}}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Money</h1>
+  <div class="seg" id="tabs">
+    <button data-t="home" class="on" onclick="tab('home')">Home</button>
+    <button data-t="cash" onclick="tab('cash')">Cash</button>
+    <button data-t="bal" onclick="tab('bal')">Balances</button>
+  </div>
+
+  <!-- HOME -->
+  <section id="home">
+    <div class="card">
+      <div class="lbl">Net worth</div>
+      <div class="hero" id="nw">—</div>
+      <div id="chg" class="stat"></div>
+      <svg id="spark" viewBox="0 0 600 140" preserveAspectRatio="none"></svg>
+      <div class="sub" id="range"></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="lbl">Assets</div><div class="stat pos" id="ta">—</div></div>
+      <div class="card"><div class="lbl">Liabilities</div><div class="stat neg" id="tl">—</div></div>
+      <div class="card"><div class="lbl">This month</div><div class="stat" id="mchg">—</div></div>
+      <div class="card"><div class="lbl">Since you started</div><div class="stat" id="achg">—</div></div>
+    </div>
+    <div class="card">
+      <div class="lbl">Debt-free timeline</div>
+      <div id="debt"></div>
+    </div>
+    <div class="card">
+      <div class="lbl">Upcoming income</div>
+      <div id="upc" style="margin-top:6px"></div>
+    </div>
+  </section>
+
+  <!-- CASH -->
+  <section id="cash" class="hide">
+    <div class="card">
+      <div class="row" style="border:0;padding:0"><div class="lbl">Month</div><input type="month" id="month" style="width:auto"></div>
+      <div class="grid2" style="margin-top:14px">
+        <div><div class="lbl">Income</div><div class="stat pos" id="sInc">—</div></div>
+        <div><div class="lbl">Expenses</div><div class="stat neg" id="sExp">—</div></div>
+      </div>
+      <div class="lbl" style="margin-top:12px">Net</div><div class="stat" id="sNet">—</div>
+    </div>
+    <div class="card">
+      <div class="seg" style="margin-bottom:12px">
+        <button data-ty="income" onclick="setType('income')">Income</button>
+        <button data-ty="expense" onclick="setType('expense')">Expense</button>
+      </div>
+      <div class="form">
+        <select id="src"></select>
+        <input id="amt" type="number" inputmode="decimal" placeholder="Amount ₹">
+        <input id="date" type="date">
+        <input id="note" placeholder="Note">
+        <button class="btn" onclick="addTx()">Add</button>
+      </div>
+      <div class="sub" id="msg"></div>
+      <div id="txList" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="lbl">Income schedule</div>
+      <div class="form" style="margin-top:8px">
+        <div><div class="sub" style="margin:0 0 4px">Meesho pays on</div><select id="mday"></select></div>
+        <div><div class="sub" style="margin:0 0 4px">Last Setofex payment</div><input type="date" id="sdate"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">Fixed monthly costs</div>
+      <div id="fixedList" style="margin-top:6px"></div>
+      <div class="form">
+        <input id="fname" placeholder="e.g. Phone EMI">
+        <input id="famt" type="number" inputmode="decimal" placeholder="Amount ₹">
+        <input id="fday" type="number" min="1" max="31" placeholder="Due day">
+        <select id="fcat"></select>
+        <button class="btn" onclick="addFixed()">Add</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BALANCES -->
+  <section id="bal" class="hide">
+    <div class="card">
+      <div class="lbl">Assets</div>
+      <div id="assetList" style="margin-top:6px"></div>
+      <div class="form">
+        <input id="an" placeholder="e.g. Security deposit – Walmo">
+        <select id="at"></select>
+        <input id="av" type="number" inputmode="decimal" placeholder="Value ₹">
+        <button class="btn" onclick="addAsset()">Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">Liabilities</div>
+      <div id="liabList" style="margin-top:6px"></div>
+      <div class="form">
+        <input id="ln" placeholder="e.g. Car loan">
+        <select id="lt"></select>
+        <input id="lv" type="number" inputmode="decimal" placeholder="Balance ₹">
+        <input id="lp" type="number" inputmode="decimal" placeholder="Monthly payment ₹">
+        <input id="lr" type="number" inputmode="decimal" placeholder="Interest % p.a.">
+        <button class="btn" onclick="addLiab()">Add</button>
+      </div>
+      <div class="sub">Interest is optional. Leave it blank if you don't know it.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+const KEY = 'finance-tracker-v1';
+const INC = ['Walmo', 'Meesho', 'Setofex', 'Other income'];
+const EXP = ['EMI', 'Credit card', 'Office', 'House rent', 'Food', 'Personal', 'Other'];
+const AT = ['Security deposit', 'Bank savings', 'Investments', 'Gold', 'Property', 'Other'];
+const LT = ['Loan', 'Credit card', 'EMI', 'Other'];
+const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+let S = {};
+try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+['tx', 'fixed', 'assets', 'liabs'].forEach(k => S[k] = S[k] || []);
+S.snap = S.snap || {};
+if (S.meeshoDay === undefined) S.meeshoDay = 5;
+S.setofexAnchor = S.setofexAnchor || '';
+
+let type = 'income';
+const $ = id => document.getElementById(id);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const signed = n => n == null ? '—' : (n >= 0 ? '+' : '−') + money(Math.abs(n));
+const cls = n => n == null ? '' : n >= 0 ? 'pos' : 'neg';
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
+const daysBetween = (a, b) => Math.round((b - a) / 864e5);
+const addDays = (d, n) => new Date(d.getTime() + n * 864e5);
+const nextWeekday = w => addDays(today(), ((w - today().getDay()) + 7) % 7);
+const nextEvery = (anchor, n) => { const t = today(); let d = parse(anchor); while (d < t) d = addDays(d, n); return d; };
+const sumF = (arr, f) => arr.reduce((s, x) => s + (+x[f] || 0), 0);
+const shortDate = k => parse(k).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+
+function fillSelects() {
+  $('mday').innerHTML = WD.map((w, i) => `<option value="${i}">${w}</option>`).join('');
+  $('mday').value = S.meeshoDay;
+  $('sdate').value = S.setofexAnchor;
+  $('fcat').innerHTML = EXP.map(c => `<option>${c}</option>`).join('');
+  $('at').innerHTML = AT.map(c => `<option>${c}</option>`).join('');
+  $('lt').innerHTML = LT.map(c => `<option>${c}</option>`).join('');
+  $('date').value = iso(today());
+}
+
+function tab(n) {
+  ['home', 'cash', 'bal'].forEach(id => $(id).classList.toggle('hide', id !== n));
+  document.querySelectorAll('.seg > button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === n));
+  $('tabs').style.setProperty('--i', ['home', 'cash', 'bal'].indexOf(n));
+}
+
+function setType(t) {
+  type = t;
+  document.querySelectorAll('button[data-ty]').forEach(b => b.classList.toggle('on', b.dataset.ty === t));
+  $('src').innerHTML = (t === 'income' ? INC : EXP).map(o => `<option>${o}</option>`).join('');
+}
+
+function addTx() {
+  const amt = parseFloat($('amt').value);
+  if (!(amt > 0)) { $('msg').textContent = 'Enter an amount greater than 0.'; return; }
+  S.tx.push({ id: Date.now(), type, src: $('src').value, amt, date: $('date').value || iso(today()), note: $('note').value.trim() });
+  $('amt').value = ''; $('note').value = ''; $('msg').textContent = '';
+  save(); render();
+}
+
+function addFixed() {
+  const name = $('fname').value.trim(), amt = parseFloat($('famt').value), day = parseInt($('fday').value, 10);
+  if (!name || !(amt > 0) || !(day >= 1 && day <= 31)) return;
+  S.fixed.push({ id: Date.now(), name, amt, day, cat: $('fcat').value });
+  $('fname').value = ''; $('famt').value = ''; $('fday').value = '';
+  save(); render();
+}
+
+function addAsset() {
+  const n = $('an').value.trim(), v = parseFloat($('av').value);
+  if (!n || !(v >= 0)) return;
+  S.assets.push({ id: Date.now(), n, t: $('at').value, v });
+  $('an').value = ''; $('av').value = '';
+  save(); render();
+}
+
+function addLiab() {
+  const n = $('ln').value.trim(), v = parseFloat($('lv').value);
+  if (!n || !(v > 0)) return;
+  S.liabs.push({ id: Date.now(), n, t: $('lt').value, v, p: parseFloat($('lp').value) || 0, r: parseFloat($('lr').value) || 0 });
+  ['ln', 'lv', 'lp', 'lr'].forEach(i => $(i).value = '');
+  save(); render();
+}
+
+function upd(k, id, f, val) {
+  const it = S[k].find(x => x.id === id);
+  if (!it) return;
+  it[f] = (f === 'n' || f === 't') ? val : (parseFloat(val) || 0);
+  save(); render();
+}
+
+function del(k, id) { S[k] = S[k].filter(x => x.id !== id); save(); render(); }
+
+// Months to clear a loan with a fixed monthly payment (monthly interest = annual / 12)
+function monthsToClear(l) {
+  const B = +l.v || 0, P = +l.p || 0, r = (+l.r || 0) / 1200;
+  if (B <= 0) return 0;
+  if (P <= 0) return null;
+  if (r === 0) return Math.ceil(B / P);
+  if (P <= B * r) return Infinity;
+  return Math.ceil(-Math.log(1 - r * B / P) / Math.log(1 + r));
+}
+
+function debtHTML(L) {
+  if (!L.length) return '<div class="sub" style="font-size:17px;color:var(--g);margin-top:4px">No debts. You are debt-free.</div>';
+  const rows = L.map(l => ({ l, m: monthsToClear(l) }));
+  let head;
+  if (rows.some(x => x.m === Infinity)) head = '<div class="debt-big neg">Never</div><div class="sub">Some payments don’t cover interest. Increase them.</div>';
+  else if (rows.some(x => x.m === null)) head = '<div class="sub">Add a monthly payment to each debt to see when you’ll be free.</div>';
+  else {
+    const worst = Math.max(...rows.map(x => x.m));
+    const d = new Date(); d.setMonth(d.getMonth() + worst);
+    head = `<div class="debt-big">${worst} ${worst === 1 ? 'month' : 'months'}</div>
+      <div class="sub">Debt-free by ${d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}, if you keep paying the same amounts.</div>`;
+  }
+  const list = rows.map(({ l, m }) => `
+    <div class="row"><div>${esc(l.n)}<div class="sub" style="margin:2px 0 0">${money(l.v)} left · ${l.p ? money(l.p) + '/month' : 'no payment set'}</div></div>
+    <div style="text-align:right;font-weight:600">${m === null ? '—' : m === Infinity ? 'Never' : m + ' mo'}</div></div>`).join('');
+  return head + `<div style="margin-top:12px">${list}</div>`;
+}
+
+function sparkline(keys) {
+  const svg = $('spark');
+  if (keys.length < 2) {
+    svg.innerHTML = '';
+    $('range').textContent = 'Your daily trend starts today and builds each day you open the app.';
+    return;
+  }
+  const v = keys.map(k => S.snap[k]);
+  const mn = Math.min(...v), mx = Math.max(...v), span = (mx - mn) || 1;
+  const pts = v.map((y, i) => `${(i / (v.length - 1) * 600).toFixed(1)},${(130 - (y - mn) / span * 115 - 5).toFixed(1)}`);
+  svg.innerHTML = `<polyline fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pts.join(' ')}" style="color:var(--b)"/>`;
+  $('range').textContent = `${keys.length} days · ${shortDate(keys[0])} to ${shortDate(keys[keys.length - 1])}`;
+}
+
+function render() {
+  const T = iso(today());
+  const totA = sumF(S.assets, 'v'), totL = sumF(S.liabs, 'v');
+  const nw = totA - totL;
+
+  // Daily snapshot
+  S.snap[T] = nw;
+  save();
+  const keys = Object.keys(S.snap).sort();
+  const prev = keys.filter(k => k < T).pop();
+  const mKey = T.slice(0, 7);
+  const monthBase = keys.filter(k => k < mKey + '-01').pop() || keys.find(k => k.startsWith(mKey));
+  const dayChg = prev ? nw - S.snap[prev] : null;
+  const mChg = monthBase && monthBase !== T ? nw - S.snap[monthBase] : null;
+  const allChg = keys[0] !== T ? nw - S.snap[keys[0]] : null;
+
+  $('nw').textContent = money(nw);
+  $('nw').className = 'hero ' + (nw < 0 ? 'neg' : '');
+  $('chg').innerHTML = dayChg == null
+    ? '<span class="muted">Today: starts tomorrow</span>'
+    : `<span class="${cls(dayChg)}">${signed(dayChg)}</span> <span class="muted" style="font-size:15px;font-weight:400">today</span>`;
+  $('ta').textContent = money(totA);
+  $('tl').textContent = money(totL);
+  $('mchg').innerHTML = `<span class="${cls(mChg)}">${signed(mChg)}</span>`;
+  $('achg').innerHTML = `<span class="${cls(allChg)}">${signed(allChg)}</span>`;
+  sparkline(keys.slice(-60));
+
+  $('debt').innerHTML = debtHTML(S.liabs.filter(l => +l.v > 0));
+
+  const sx = S.setofexAnchor ? nextEvery(S.setofexAnchor, 15) : null;
+  const upcoming = [['Walmo', nextWeekday(4), 'Every Thursday'], ['Meesho', nextWeekday(+S.meeshoDay), 'Weekly, ' + WD[S.meeshoDay]], ['Setofex', sx, 'Every 15 days']];
+  $('upc').innerHTML = upcoming.map(([n, d, f]) => {
+    const when = d ? (daysBetween(today(), d) === 0 ? 'today' : `in ${daysBetween(today(), d)} days`) : '';
+    return `<div class="row"><div>${n}<div class="sub" style="margin:2px 0 0">${f}</div></div>
+      <div style="text-align:right">${d ? d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) + `<div class="sub" style="margin:2px 0 0">${when}</div>` : '<span class="muted">Set date in Cash</span>'}</div></div>`;
+  }).join('');
+
+  // Cash
+  const month = $('month').value || mKey;
+  const list = S.tx.filter(t => t.date.slice(0, 7) === month);
+  const inc = list.filter(t => t.type === 'income').reduce((a, t) => a + t.amt, 0);
+  const exp = list.filter(t => t.type === 'expense').reduce((a, t) => a + t.amt, 0);
+  $('sInc').textContent = money(inc);
+  $('sExp').textContent = money(exp);
+  $('sNet').textContent = signed(inc - exp);
+  $('sNet').className = 'stat ' + cls(inc - exp);
+  $('txList').innerHTML = list.length ? list.slice().sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).map(t => `
+    <div class="row"><div><span class="${t.type === 'income' ? 'pos' : 'neg'}">${t.type === 'income' ? '+' : '−'}${money(t.amt)}</span> ${esc(t.src)}<span class="tag">${t.date}</span>${t.note ? `<div class="sub" style="margin:2px 0 0">${esc(t.note)}</div>` : ''}</div>
+    <button class="x" onclick="del('tx', ${t.id})">✕</button></div>`).join('') : '<div class="sub">No entries this month</div>';
+  $('fixedList').innerHTML = S.fixed.length ? S.fixed.slice().sort((a, b) => a.day - b.day).map(f => `
+    <div class="row"><div>${esc(f.name)}<span class="tag">${esc(f.cat)}</span><div class="sub" style="margin:2px 0 0">Due day ${f.day} each month</div></div>
+    <div>${money(f.amt)} <button class="x" onclick="del('fixed', ${f.id})">✕</button></div></div>`).join('') : '<div class="sub">No fixed costs yet</div>';
+
+  // Balances
+  $('assetList').innerHTML = S.assets.length ? S.assets.map(a => `
+    <div class="row"><div>${esc(a.n)}<span class="tag">${esc(a.t)}</span></div>
+    <div><input class="num" type="number" inputmode="decimal" value="${a.v}" onchange="upd('assets', ${a.id}, 'v', this.value)"> <button class="x" onclick="del('assets', ${a.id})">✕</button></div></div>`).join('') : '<div class="sub">No assets yet</div>';
+  $('liabList').innerHTML = S.liabs.length ? S.liabs.map(l => `
+    <div class="row"><div>${esc(l.n)}<span class="tag">${esc(l.t)}</span>
+      <div class="sub" style="margin:4px 0 0">Balance <input class="num" type="number" value="${l.v}" onchange="upd('liabs', ${l.id}, 'v', this.value)" style="width:110px;padding:6px 8px;margin-left:4px"></div>
+      <div class="sub" style="margin:4px 0 0">Pays <input class="num" type="number" value="${l.p || ''}" placeholder="0" onchange="upd('liabs', ${l.id}, 'p', this.value)" style="width:110px;padding:6px 8px;margin-left:4px"> /month</div>
+    </div>
+    <button class="x" onclick="del('liabs', ${l.id})">✕</button></div>`).join('') : '<div class="sub">No liabilities yet</div>';
+}
+
+$('month').value = iso(today()).slice(0, 7);
+$('month').onchange = render;
+$('mday').onchange = e => { S.meeshoDay = +e.target.value; save(); render(); };
+$('sdate').onchange = e => { S.setofexAnchor = e.target.value; save(); render(); };
+fillSelects();
+setType('income');
+render();
+document.querySelectorAll('section').forEach(s => [...s.querySelectorAll('.card')].forEach((c, i) => c.style.setProperty('--d', i)));
+</script>
+</body>
+</html>
